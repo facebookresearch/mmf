@@ -110,8 +110,12 @@ class Meter:
             self.meters[key] = value
 
     def __getattr__(self, attr):
-        if attr in self.meters:
-            return self.meters[attr]
+        # copy, deepcopy and pickle look up attributes such as __setstate__ on an
+        # instance whose __init__ has not run, so self.meters may not exist yet;
+        # reading it through attribute access would call __getattr__ again.
+        meters = self.__dict__.get("meters", {})
+        if attr in meters:
+            return meters[attr]
         if attr in self.__dict__:
             return self.__dict__[attr]
         raise AttributeError(
